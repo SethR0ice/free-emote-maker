@@ -1,0 +1,12 @@
+{
+  "name": "free-emote-maker",
+  "version": "1.0.0",
+  "description": "Make a Twitch emote in the browser: remove the background, size it, animate it. Nothing is uploaded.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "start": "node serve.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": { "node": ">=18" }
+}

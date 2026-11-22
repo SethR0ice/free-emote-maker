@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Free Emote Maker</title>
+<meta name="description" content="Clean up, size and animate a Twitch emote in your browser. Free. Plus what makes a great emote and what chat is using right now.">
+<meta property="og:title" content="Free Emote Maker">
+<meta property="og:description" content="Remove the background, size it for Twitch, make it move. Free, in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:"Bricolage Fallback";src:local("Arial Bold"),local("Arial-BoldMT"),local("Liberation Sans Bold"),local("Helvetica Bold");font-weight:600 800;size-adjust:99%}
+@font-face{font-family:"Hanken Fallback";src:local("Arial"),local("ArialMT"),local("Liberation Sans"),local("Helvetica");font-weight:400 500}
+:root{
+  --display:"Bricolage Grotesque","Bricolage Fallback",system-ui,sans-serif;
+  --body:"Hanken Grotesk","Hanken Fallback",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --fs-0:.8125rem; --fs-1:.9375rem; --fs-2:1rem; --fs-3:1.125rem; --fs-4:1.5rem; --fs-5:clamp(2rem,9.6vw,2.75rem);
+  --r-1:10px; --r-2:16px; --r-3:24px; --r-pill:999px; --tap:44px;
+  --ease:cubic-bezier(.2,.7,.2,1);
+  color-scheme:dark;
+  --bg:#07080c; --panel:#10131b; --panel-2:#171b26; --ink:#f4f6fb; --muted:#a7aec0; --rule:#252b3a; --field-line:#6f7891;
+  --accent:#c8ff3d; --accent-ink:#0a1100; --accent-text:#c8ff3d; --focus:#c8ff3d;
+  --glow:rgba(200,255,61,.38);
+  --stage:radial-gradient(120% 80% at 50% 0%,rgba(200,255,61,.16),rgba(200,255,61,0) 62%),#0d1018;
+  --btn-shadow:0 0 0 1px rgba(200,255,61,.5),0 12px 40px -6px var(--glow);
+  --card-shadow:0 0 0 1px var(--rule),0 24px 48px -30px #000;
+}
+@media (prefers-color-scheme:light){
+  :root:not([data-theme="dark"]){
+    color-scheme:light;
+    --bg:#fafaff; --panel:#ffffff; --panel-2:#eff0ff; --ink:#0c1233; --muted:#475072; --rule:#dde1f3; --field-line:#7a83a8;
+    --accent:#2438ff; --accent-ink:#ffffff; --accent-text:#2438ff; --focus:#2438ff;
+    --glow:rgba(36,56,255,.42);
+    --stage:radial-gradient(120% 80% at 50% 0%,rgba(36,56,255,.16),rgba(36,56,255,0) 62%),#eef0ff;
+    --btn-shadow:0 14px 28px -10px rgba(36,56,255,.55);
+    --card-shadow:0 24px 48px -28px rgba(12,18,51,.35);
+  }
+}
+*{box-sizing:border-box}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 var(--fs-2)/1.5 var(--body);overflow-x:hidden}
+a{color:var(--ink)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:6px}
+[hidden]{display:none!important}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px 48px}
+@media (min-width:900px){.wrap{max-width:1040px;padding:0 32px 64px}}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;font-variation-settings:"opsz" 96}
+h1{font-weight:800;font-size:var(--fs-5);line-height:1.02;letter-spacing:-.028em}
+h1 em{font-style:normal;color:var(--accent-text)}
+h2{font-weight:700;font-size:var(--fs-4);line-height:1.1;letter-spacing:-.02em}
+h3{font-weight:700;font-size:var(--fs-3);line-height:1.2}
+p{margin:0}
+.muted{color:var(--muted)}
+.eyebrow{font:700 var(--fs-0)/1 var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--accent-text)}
+
+header.hero{padding:40px 0 20px;display:grid;gap:12px}
+.tabs{position:sticky;top:0;z-index:5;display:flex;gap:6px;padding:10px 0;background:var(--bg)}
+.tabs button{flex:1;min-height:var(--tap);border:0;border-radius:var(--r-pill);background:var(--panel);color:var(--muted);font:700 var(--fs-1)/1 var(--body);cursor:pointer;box-shadow:inset 0 0 0 1.5px var(--rule)}
+.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);box-shadow:none}
+
+.card{background:var(--panel);border-radius:var(--r-3);box-shadow:var(--card-shadow);padding:20px;display:grid;gap:14px}
+.stack{display:grid;gap:16px;margin-top:12px}
+@media (min-width:900px){.make-grid{display:grid;grid-template-columns:1.05fr 1fr;gap:16px;align-items:start}}
+
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:60px;padding:0 24px;border:0;border-radius:var(--r-pill);
+  background:var(--accent);color:var(--accent-ink);font:700 1.125rem/1 var(--display);text-decoration:none;cursor:pointer;box-shadow:var(--btn-shadow);transition:transform .15s var(--ease)}
+.btn:active{transform:scale(.98)}
+.btn--quiet{min-height:var(--tap);width:auto;padding:0 16px;background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--field-line);font:600 var(--fs-1)/1 var(--body)}
+.btn--quiet[aria-pressed="true"]{background:var(--ink);color:var(--bg);box-shadow:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+.drop{position:relative;display:grid;place-items:center;gap:6px;min-height:200px;border-radius:var(--r-3);background:var(--stage);box-shadow:inset 0 0 0 2px var(--rule);text-align:center;padding:20px;cursor:pointer}
+.drop.over{box-shadow:inset 0 0 0 2px var(--accent)}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.drop b{font:700 var(--fs-3)/1.2 var(--display)}
+
+.stage{position:relative;aspect-ratio:1;width:100%;max-width:440px;margin:0 auto;border-radius:var(--r-2);overflow:hidden;
+  background:repeating-conic-gradient(#8a8f9e 0 25%,#c9ccd6 0 50%) 0 0/24px 24px;touch-action:none}
+.stage canvas{width:100%;height:100%;display:block}
+.stage[data-mode="pick"]{cursor:crosshair}
+.stage[data-mode="erase"]{cursor:cell}
+
+label.sl{display:grid;grid-template-columns:88px 1fr 36px;gap:10px;align-items:center;font-weight:600;font-size:var(--fs-1)}
+label.sl output{color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--accent);min-height:var(--tap)}
+input[type=text]{min-height:var(--tap);border-radius:var(--r-1);border:1.5px solid var(--field-line);background:var(--panel-2);color:var(--ink);padding:0 12px;font:500 var(--fs-2) var(--body);width:100%}
+.swatch{display:inline-block;width:22px;height:22px;border-radius:6px;box-shadow:inset 0 0 0 1.5px var(--field-line);vertical-align:middle}
+.check{display:flex;gap:10px;align-items:center;min-height:var(--tap);font-weight:600;font-size:var(--fs-1)}
+.check input{width:20px;height:20px;accent-color:var(--accent)}
+
+.prev{display:grid;grid-template-columns:1fr 1fr;border-radius:var(--r-2);overflow:hidden}
+.prev > div{display:flex;gap:14px;align-items:flex-end;justify-content:center;padding:16px 8px}
+.prev .dk{background:#18181b}
+.prev .lt{background:#ffffff}
+.chatline{grid-column:1/-1;display:flex;align-items:center;gap:4px;padding:10px 14px!important;justify-content:flex-start!important;font:500 13px/28px "Inter",system-ui,sans-serif}
+.chatline.dk{color:#efeff1}.chatline.lt{color:#0e0e10}
+.chatline b{color:#bf94ff}.chatline.lt b{color:#7a2fd6}
+
+.presets{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.presets button{min-height:56px;border:0;border-radius:var(--r-2);background:var(--panel-2);color:var(--ink);font:700 var(--fs-1)/1.1 var(--body);cursor:pointer;box-shadow:inset 0 0 0 1.5px var(--rule)}
+.presets button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--accent)}
+.gifout{display:grid;grid-template-columns:1fr 1fr;border-radius:var(--r-2);overflow:hidden}
+.gifout div{display:grid;place-items:center;padding:14px;min-height:140px}
+.gifout .dk{background:#18181b}.gifout .lt{background:#fff}
+
+.note{font-size:var(--fs-1);color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:var(--r-pill);font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+
+/* ideas */
+.rules{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.rules li{display:grid;grid-template-columns:56px 1fr;gap:14px;align-items:center;background:var(--panel-2);border-radius:var(--r-2);padding:12px}
+.rules li .eg{width:56px;height:56px;display:grid;place-items:center;border-radius:12px;background:#18181b}
+.rules li .eg img{width:56px;height:56px}
+.rules b{display:block;font:700 var(--fs-2)/1.25 var(--display)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips span{padding:8px 14px;border-radius:var(--r-pill);background:var(--panel-2);box-shadow:inset 0 0 0 1.5px var(--rule);font-weight:600;font-size:var(--fs-1)}
+.chips span small{color:var(--muted);font-weight:500}
+.packs{display:grid;gap:10px}
+@media (min-width:640px){.packs{grid-template-columns:1fr 1fr}}
+.packs div{background:var(--panel-2);border-radius:var(--r-2);padding:14px}
+.packs b{font:700 var(--fs-2)/1.2 var(--display)}
+.two{display:grid;gap:10px}
+@media (min-width:640px){.two{grid-template-columns:1fr 1fr}}
+.two div{background:var(--panel-2);border-radius:var(--r-2);padding:14px}
+ul.plain{margin:6px 0 0;padding-left:18px}
+
+/* trending */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.emo{position:relative;display:grid;justify-items:center;gap:6px;padding:10px 4px 8px;border:0;border-radius:var(--r-2);background:#18181b;color:#efeff1;cursor:pointer;min-height:var(--tap)}
+.emo img{width:56px;height:56px}
+.emo span{font-size:11px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}
+.emo i{position:absolute;top:6px;right:6px;font-style:normal;font-size:10px;font-weight:800;padding:2px 6px;border-radius:var(--r-pill);background:var(--accent);color:var(--accent-ink)}
+.emo i.mv{left:6px;right:auto;background:#bf94ff;color:#18181b}
+.emo small{font-size:11px;color:#adadb8;font-variant-numeric:tabular-nums}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+
+footer{margin-top:28px;display:grid;gap:12px}
+footer .card{background:var(--stage)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <span class="eyebrow">Free emote maker</span>
+    <h1>Make your emote <em>pop</em> in chat.</h1>
+    <p class="muted">Clean the background, size it for Twitch, make it move. Runs in your browser, nothing is uploaded.</p>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="make">Make</button>
+    <button role="tab" data-tab="ideas">Ideas</button>
+    <button role="tab" data-tab="trending">Trending</button>
+  </nav>
+
+  <!-- MAKE -->
+  <section class="panel" id="make">
+    <div class="stack">
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif">
+        <b>Drop your art here</b>
+        <span class="muted">PNG, JPG, WebP or GIF · square works best</span>
+      </label>
+
+      <div id="work" hidden>
+        <div class="make-grid">
+          <div class="card">
+            <div class="stage" id="stage" data-mode="look"><canvas id="master" width="512" height="512"></canvas></div>
+            <div class="row" role="group" aria-label="Tool">
+              <button class="btn--quiet btn" data-mode="pick" aria-pressed="false">Pick background</button>
+              <button class="btn--quiet btn" data-mode="erase" aria-pressed="false">Erase</button>
+              <button class="btn--quiet btn" id="undo">Undo</button>
+              <button class="btn--quiet btn" id="fit">Fit</button>
+            </div>
+            <p class="note" id="hint">Tap <b>Pick background</b>, then tap the colour to remove.</p>
+          </div>
+
+          <div class="card">
+            <div class="row"><span>Removing</span> <span class="swatch" id="sw"></span> <span class="muted" id="swtxt"></span></div>
+            <label class="check"><input type="checkbox" id="edges" checked> Only the background touching the edges</label>
+            <label class="sl">Strength <input type="range" id="thr" min="0" max="160" value="36"><output id="thrv">36</output></label>
+            <label class="sl">Softness <input type="range" id="soft" min="1" max="80" value="18"><output id="softv">18</output></label>
+            <label class="sl">Zoom <input type="range" id="zoom" min="50" max="200" value="100"><output id="zoomv">100</output></label>
+            <label class="sl">Left/right <input type="range" id="ox" min="-40" max="40" value="0"><output id="oxv">0</output></label>
+            <label class="sl">Up/down <input type="range" id="oy" min="-40" max="40" value="0"><output id="oyv">0</output></label>
+            <label class="sl" id="brushrow" hidden>Brush <input type="range" id="brush" min="4" max="80" value="24"><output id="brushv">24</output></label>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:16px">
+          <h3>How it looks in chat</h3>
+          <div class="prev">
+            <div class="dk" id="pvdk"></div>
+            <div class="lt" id="pvlt"></div>
+            <div class="chatline dk"><b>you:</b> that was so clean <span class="cl"></span><span class="cl"></span></div>
+            <div class="chatline lt"><b>you:</b> that was so clean <span class="cl"></span><span class="cl"></span></div>
+          </div>
+          <p class="note">If you can't tell what it is at the small size, zoom in or simplify the art.</p>
+          <label>Emote name <input type="text" id="name" value="emote" maxlength="25" autocomplete="off"></label>
+          <button class="btn" id="dlall">Download 112 · 56 · 28 <span class="ar">↓</span></button>
+          <div class="row">
+            <button class="btn--quiet btn" data-dl="112">112</button>
+            <button class="btn--quiet btn" data-dl="56">56</button>
+            <button class="btn--quiet btn" data-dl="28">28</button>
+            <button class="btn--quiet btn" data-dl="512">512 master</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:16px">
+          <h3>Make it move</h3>
+          <p class="note">One tap, a Twitch-ready animated version (112px GIF, under 1 MB, 30 frames).</p>
+          <div class="presets" id="presets">
+            <button data-p="shake">Shake</button>
+            <button data-p="bounce">Bounce</button>
+            <button data-p="beat">Heartbeat</button>
+            <button data-p="spin">Spin</button>
+            <button data-p="roll">Roll</button>
+            <button data-p="rave">Rave</button>
+            <button data-p="slidein">Slide in</button>
+            <button data-p="slideout">Slide out</button>
+          </div>
+          <div id="gifbox" hidden>
+            <div class="gifout"><div class="dk"><img id="gifdk" alt="Animated preview on dark chat" width="112" height="112"></div><div class="lt"><img id="giflt" alt="Animated preview on light chat" width="112" height="112"></div></div>
+            <p class="note" id="gifinfo"></p>
+            <button class="btn" id="gifdl">Download GIF <span class="ar">↓</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- IDEAS -->
+  <section class="panel" id="ideas" hidden>
+    <div class="stack">
+      <div class="card">
+        <h2>What makes a great emote</h2>
+        <ul class="rules">
+          <li><span class="eg" data-eg="NotLikeThis"></span><div><b>One feeling.</b><span class="muted">Chat grabs an emote to say one thing fast. If it needs explaining, it's two emotes.</span></div></li>
+          <li><span class="eg" data-eg="Kappa"></span><div><b>The face fills the frame.</b><span class="muted">Crop tight. Empty space turns into a blur at 28px.</span></div></li>
+          <li><span class="eg" data-eg="CoolCat"></span><div><b>Thick outline, few flat colours.</b><span class="muted">Four colours or fewer, a dark outline so it reads on dark and light chat.</span></div></li>
+          <li><span class="eg" data-eg="DansGame"></span><div><b>Push the eyes and mouth.</b><span class="muted">Bigger than feels right. That's what still shows at small sizes.</span></div></li>
+          <li><span class="eg" data-eg="SeemsGood"></span><div><b>Passes the squint test.</b><span class="muted">Shrink it to 28px. If you still get the feeling, it works.</span></div></li>
+          <li><span class="eg" data-eg="TwitchLit"></span><div><b>One huge word, or none.</b><span class="muted">Small text turns to mush. Let the face do the talking.</span></div></li>
+          <li><span class="eg" data-eg="DinoDance"></span><div><b>Moving ones loop in about a second.</b><span class="muted">Smooth loop, no jump at the end, and the first frame works on its own.</span></div></li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>The set every channel needs</h2>
+        <p class="muted">These are the moments chat reaches for every stream. Cover them first, then get creative.</p>
+        <div class="chips">
+          <span>Hi <small>· someone arrives</small></span>
+          <span>Hype <small>· the big moment</small></span>
+          <span>LOL <small>· it was funny</small></span>
+          <span>Love <small>· thanks, a sub, a raid</small></span>
+          <span>Sad <small>· the loss</small></span>
+          <span>Rage <small>· the fail</small></span>
+          <span>Lurk <small>· here, but quiet</small></span>
+          <span>GG <small>· the win, the end</small></span>
+          <span>Cozy <small>· just vibing</small></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Theme ideas</h2>
+        <div class="packs">
+          <div><b>Cozy café</b><p class="muted">Mug sip, blanket wrap, rainy window, sleepy lurk.</p></div>
+          <div><b>Spooky cute</b><p class="muted">Tiny ghost hi, pumpkin hype, scared hide, candy love.</p></div>
+          <div><b>Pixel</b><p class="muted">Chunky 8-bit faces. Already built to read small.</p></div>
+          <div><b>Your mascot's moods</b><p class="muted">One character, nine feelings. Chat learns it fast.</p></div>
+          <div><b>Your game's moments</b><p class="muted">The clutch, the wipe, the loot. Inside jokes chat owns.</p></div>
+          <div><b>Holiday drops</b><p class="muted">Swap a hat or colour for a month. A reason to come back.</p></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Still or moving?</h2>
+        <div class="two">
+          <div><b>Make it move</b><ul class="plain"><li>Hype, LOL, dance</li><li>Rage shake, a clap</li><li>Anything that is a burst of energy</li></ul></div>
+          <div><b>Keep it still</b><ul class="plain"><li>Hi, Love, Sad, Lurk</li><li>Anything people spam a lot</li><li>Calm reads faster than busy</li></ul></div>
+        </div>
+        <p class="muted">A good pack: about five still, one or two moving. Some people turn animated emotes off, so the first frame has to work by itself.</p>
+        <p class="note">Twitch limits: square, PNG at 112/56/28 (or one 112+ image), animated GIF up to 1 MB and 60 frames.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRENDING -->
+  <section class="panel" id="trending" hidden>
+    <div class="stack">
+      <div class="card">
+        <h2>Most used in R0ice's chat</h2>
+        <p class="muted">Counted live from every stream. Tap one to copy its name.</p>
+        <div class="filters" id="topf">
+          <button class="btn--quiet btn" data-f="all" aria-pressed="true">All</button>
+          <button class="btn--quiet btn" data-f="still" aria-pressed="false">Still</button>
+          <button class="btn--quiet btn" data-f="moving" aria-pressed="false">Moving</button>
+        </div>
+        <div class="grid" id="topgrid"></div>
+      </div>
+      <div class="card">
+        <h2>Twitch emotes everyone has</h2>
+        <p class="muted" id="gmeta">Twitch adds and removes these without warning. This list refreshes every day.</p>
+        <div class="filters" id="gf">
+          <button class="btn--quiet btn" data-f="all" aria-pressed="true">All</button>
+          <button class="btn--quiet btn" data-f="moving" aria-pressed="false">Moving</button>
+          <button class="btn--quiet btn" data-f="new" aria-pressed="false">New</button>
+        </div>
+        <input type="text" id="gq" placeholder="Search" aria-label="Search emotes" autocomplete="off">
+        <div class="grid" id="ggrid"></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="card">
+      <h3>Want a whole pack made for your channel?</h3>
+      <p class="muted">Matching style, every core feeling, ready to upload.</p>
+      <div class="row"><a class="btn" href="https://r0ice.com/emotes/">See emote packs <span class="ar">→</span></a></div>
+    </div>
+  </footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="studio.js"></script>
+</body>
+</html>
