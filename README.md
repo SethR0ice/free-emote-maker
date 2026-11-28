@@ -1,5 +1,7 @@
 # Free Emote Maker
 
+![CI](https://github.com/SethR0ice/free-emote-maker/actions/workflows/ci.yml/badge.svg)
+
 Turn any picture into a Twitch emote in your browser: remove the background, crop and centre it, export the three sizes Twitch wants, and make an animated GIF version. Nothing is uploaded; every pixel stays on your machine.
 
 **Live:** https://r0ice.com/emotes/studio/
